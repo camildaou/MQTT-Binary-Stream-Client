@@ -1,46 +1,14 @@
-# MQTT Binary Protocol Implementation - Course Report
+# MQTT Binary Protocol Implementation - Interpretation Text
 
-## Author: Camil
-## Course: Network Programming / Distributed Systems
+## Author: Camil Daou
 
 ---
 
 ## Introduction
 
-This document presents our implementation and analysis of the MQTT binary protocol exercises (Ex 6.0 - 6.3). The objective was to understand the MQTT protocol at the binary level by working directly with raw TCP sockets and manually constructing MQTT packets, without relying on high-level libraries such as Eclipse Paho.
+This document presents my implementation and analysis of the MQTT binary protocol exercises (Ex 6.0 - 6.3). The objective was to understand the MQTT protocol at the binary level by working directly with raw TCP sockets and manually constructing MQTT packets, without relying on high-level libraries such as Eclipse Paho.
 
-Through these exercises, we gained deep insight into how MQTT clients communicate with brokers, the structure of control packets, and how to handle both synchronous and asynchronous message flows.
-
----
-
-## Exercise 6.0: Configuring JoramMQ Server Logging
-
-### Objective
-Configure the JoramMQ Broker to produce detailed log information for debugging and understanding MQTT message exchanges.
-
-### Implementation
-To enable verbose logging on the JoramMQ Broker:
-
-1. **Stop the broker** to safely modify configuration files
-2. **Edit** `conf/log.properties`
-3. **Set the logging level**:
-   ```properties
-   com.scalagent.jorammq.mqtt.adapter.MqttConnection.dump.level = DEBUG
-   ```
-   - `INFO` level tracks connect/disconnect events
-   - `DEBUG` level tracks all MQTT messages
-4. **Restart the broker**
-5. **View logs** in `log/server-0.0.log`
-
-### Value of Broker Logs
-The broker logs proved invaluable for our implementation. Each log entry provides:
-- **Timestamp**: When the message was processed
-- **Message type**: CONNECT, PUBLISH, SUBSCRIBE, etc.
-- **Control flags**: QoS level, DUP flag, RETAIN flag
-- **Client message ID**: For tracking acknowledgments
-- **Binary packet data**: The raw bytes (e.g., `Frame.buffers[0]....=[10, 14,...]`)
-
-We used these logs as reference examples to verify that our manually constructed binary packets matched the expected format.
+Through these exercises, I gained deep insight into how MQTT clients communicate with brokers, the structure of control packets, and how to handle both synchronous and asynchronous message flows.
 
 ---
 
@@ -51,7 +19,7 @@ Send a CONNECT binary message to the JoramMQ Broker and receive/display the CONN
 
 ### Implementation Approach
 
-We developed `Ex6_1_ConnectClient.java` which:
+I developed `Ex6_1_ConnectClient.java` which:
 
 1. **Establishes a TCP connection** to the broker:
    ```java
@@ -70,7 +38,7 @@ We developed `Ex6_1_ConnectClient.java` which:
 
 ### CONNECT Packet Construction
 
-Our CONNECT packet follows this structure:
+My CONNECT packet follows this structure:
 
 | Byte(s) | Value | Description |
 |---------|-------|-------------|
@@ -84,7 +52,7 @@ Our CONNECT packet follows this structure:
 | 13-14 | `0x00 0x11` | Client ID length (17) |
 | 15-31 | ASCII | Client ID: "Camil_ConnectTest" |
 
-**Why Clean Session?** As recommended in the exercise, we set the Clean Session flag to `true` (byte 10 = `0x02`). This ensures the broker doesn't retain any previous session state, providing a fresh start for each connection.
+**Why Clean Session?** As recommended in the exercise, I set the Clean Session flag to `true` (byte 10 = `0x02`). This ensures the broker doesn't retain any previous session state, providing a fresh start for each connection.
 
 ### Question: How many bytes did the CONNACK message contain? What were their values?
 
@@ -106,7 +74,7 @@ Our CONNECT packet follows this structure:
 | 4 | `0x00` | Return code = 0 (Connection Accepted) |
 
 The CONNACK confirms:
-- The broker recognized our CONNECT packet format
+- The broker recognized my CONNECT packet format
 - No previous session existed (Session Present = 0)
 - Connection was accepted (Return code = 0)
 
@@ -122,11 +90,11 @@ Had there been an error, byte 4 would contain:
 ## Exercise 6.2: PUBLISH Message Implementation
 
 ### Objective
-Extend our binary client to send a PUBLISH message and receive the PUBACK acknowledgment.
+Extend my binary client to send a PUBLISH message and receive the PUBACK acknowledgment.
 
 ### Implementation
 
-We developed `Ex6_2_PublishClient.java` which builds upon Exercise 6.1 by adding PUBLISH functionality with QoS 1.
+I developed `Ex6_2_PublishClient.java` which builds upon Exercise 6.1 by adding PUBLISH functionality with QoS 1.
 
 ### PUBLISH Packet Structure (QoS 1)
 
@@ -159,10 +127,10 @@ The broker responds with a PUBACK (4 bytes):
 └─────────── PUBACK type (0100 0000)
 ```
 
-This confirms the broker received and processed our QoS 1 message.
+This confirms the broker received and processed my QoS 1 message.
 
 ### Verification
-We verified successful message delivery by:
+I verified successful message delivery by:
 1. Observing the PUBACK response from the broker
 2. Checking JoramMQ broker logs
 3. Using MQTT-Spy as a subscriber on topic "test/binary"
@@ -176,7 +144,7 @@ Send a SUBSCRIBE message and receive the SUBACK acknowledgment, then listen for 
 
 ### Implementation
 
-We developed `Ex6_3_SubscribeClient.java` which:
+I developed `Ex6_3_SubscribeClient.java` which:
 
 1. Connects to the broker (CONNECT → CONNACK)
 2. Subscribes to a topic (SUBSCRIBE → SUBACK)
@@ -213,10 +181,10 @@ Return codes per topic:
 - `0x80`: Failure - subscription rejected
 
 ### Verification
-We verified subscription by:
+I verified subscription by:
 1. Observing SUBACK with return code 0x01 (QoS 1 granted)
 2. Publishing from MQTT-Spy and seeing messages arrive
-3. Publishing from our Ex6_2 client (separate connection)
+3. Publishing from my Ex6_2 client (separate connection)
 
 ---
 
@@ -231,7 +199,7 @@ Create a program that handles **asynchronous message flows** through a single MQ
 
 ### Implementation
 
-We developed `Ex6_4_AsyncClient.java` which demonstrates the complete asynchronous MQTT workflow.
+I developed `Ex6_4_AsyncClient.java` which demonstrates the complete asynchronous MQTT workflow.
 
 ### Message Sequence Executed
 
@@ -268,10 +236,10 @@ We developed `Ex6_4_AsyncClient.java` which demonstrates the complete asynchrono
 
 The key challenge in this exercise was handling **two interleaved message flows**:
 
-1. **PUBACK messages** - Broker acknowledging our published messages
-2. **PUBLISH messages** - Our own messages echoed back via subscription
+1. **PUBACK messages** - Broker acknowledging my published messages
+2. **PUBLISH messages** - My own messages echoed back via subscription
 
-Our solution differentiates packets by examining the packet type byte:
+My solution differentiates packets by examining the packet type byte:
 
 ```java
 byte packetType = (byte) (response[0] & 0xF0);
@@ -328,23 +296,23 @@ PUBACKs received: 5
 Other messages: 5
 ```
 
-### Why We Receive Our Own Messages
+### Why I Receive My Own Messages
 
-Since we subscribe to `test/async` and publish to the same topic, the broker correctly delivers our own published messages back to us. This is standard MQTT behavior - the broker doesn't filter out messages from the publishing client unless specifically configured.
+Since I subscribe to `test/async` and publish to the same topic, the broker correctly delivers my own published messages back to me. This is standard MQTT behavior - the broker doesn't filter out messages from the publishing client unless specifically configured.
 
 ### QoS 1 Complete Flow Verification
 
-For each of our 5 published messages, the QoS 1 contract was fulfilled:
+For each of my 5 published messages, the QoS 1 contract was fulfilled:
 
 **Outgoing (Client → Broker):**
-- We send PUBLISH with QoS 1 (packet type `0x32`)
+- I send PUBLISH with QoS 1 (packet type `0x32`)
 - Broker responds with PUBACK
 - Guaranteed: message delivered at least once
 
 **Incoming (Broker → Client):**
 - Broker sends PUBLISH with QoS 1
-- We respond with PUBACK
-- Guaranteed: we acknowledged receipt
+- I respond with PUBACK
+- Guaranteed: I acknowledged receipt
 
 ---
 
@@ -358,7 +326,7 @@ Every MQTT packet follows a consistent structure:
 - **Payload**: Message content (if applicable)
 
 ### 2. Byte-Level Debugging
-Working at the binary level taught us to:
+Working at the binary level taught me to:
 - Read hex dumps meaningfully
 - Identify packet types by first byte
 - Parse variable-length fields correctly
